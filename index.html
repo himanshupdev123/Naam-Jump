@@ -1,89 +1,40 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Naam Jump</title>
-    <style>
-        body {
-            margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            background-color: #F09D22; /* Saffron Background */
-            font-family: sans-serif;
-            overflow: hidden; 
-        }
-        
-        /* The Glass Card Container */
-        #start-menu {
-            position: absolute;
-            top: 50%;                              /* Push down by 50% */
-            left: 50%;                             /* Push right by 50% */
-            transform: translate(-50%, -50%);      /* Center it perfectly */
-            z-index: 10;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 40px;
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            min-width: 300px;                      /* Prevents it from squishing */
-        }
-
-        /* The Game Title */
-        h1 {
-            color: white;
-            margin-bottom: 10px;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
-        }
-
-        /* The Instructions Text */
-        p {
-            color: white;
-            margin-bottom: 30px;
-            font-size: 1.2rem;
-            max-width: 400px;
-        }
-
-        /* The Start Button */
-        #start-btn {
-            background-color: white;
-            color: #F09D22;
-            border: none;
-            padding: 15px 40px;
-            font-size: 22px;
-            font-weight: bold;
-            border-radius: 50px;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-        }
-
-        /* Hover effect for the button */
-        #start-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naam Jump</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#6cc4f5;font-family:ui-rounded,"Comic Sans MS",system-ui,sans-serif;color:#fff}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(86vw,360px);max-height:90vh;overflow:auto;box-sizing:border-box;padding:22px;border-radius:24px;background:#fffdf5;color:#3b2a6b;box-shadow:0 8px 0 #3b2a6b33;text-align:center}
+[hidden]{display:none!important}
+h1{margin:0 0 8px;color:#e8622c;font-size:2.2rem}
+button,input{font:inherit;border-radius:30px;border:0;padding:11px 16px;margin:4px;cursor:pointer}
+input{width:80%;text-align:center}
+input{border:2px solid #ffc857}
+button{background:#e5f4ff;color:#3b2a6b;box-shadow:0 4px 0 #3b2a6b33}
+button.on,button.main{background:#ffc857;font-weight:700}
+</style>
 </head>
 <body>
-    
-
-    
-    <div id="start-menu">
-        <h1>Naam Jump</h1>
-        <p>Chant continuously to float. Take a breath and chant again to increase your Naam Japs!</p>
-        <button id="start-btn">Start Mic & Play</button>
-    </div>
-
-    <script src="https://unpkg.com/kaboom@3000.0.1/dist/kaboom.js"></script>
-    <script src="game.js"></script>
-
+<canvas id="c"></canvas>
+<div class="panel" id="menu">
+  <h1>Naam Jump</h1>
+  <p id="friend"></p>
+  <p id="challenge">Which naam will you chant today?</p>
+  <div><button id="fly">🎈 Fly</button><button id="slash">🌋 Clear the darkness</button></div>
+  <div id="names"></div>
+  <input id="custom" maxlength="30" placeholder="Or type your own naam">
+  <button class="main" id="start">Start chanting</button>
+</div>
+<div class="panel" id="over" hidden>
+  <h1 id="final"></h1>
+  <p id="stats"></p>
+  <button class="main" id="again">Chant again</button>
+  <button id="share">Share with friends</button>
+  <button id="change">Change naam</button>
+</div>
+<script src="game.js"></script>
 </body>
 </html>
