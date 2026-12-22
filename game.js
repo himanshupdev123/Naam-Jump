@@ -9,7 +9,7 @@ let naam = (params.get('naam') || store.get('nj-naam') || 'Ram').slice(0, 30);
 const target = parseInt(params.get('beat')) || 0;
 if (target) $('challenge').textContent = `A friend chanted ${naam} ${target} times. Can you chant more?`;
 
-['Ram', 'Krishna', 'Hari', 'Vitthal', 'Om Namah Shivaya', 'Radhe Radhe'].forEach(n => {
+['Ram', 'Krishna', 'Hari', 'Radha', 'Vitthal', 'Jai Shri Ram', 'Jai Shri Krishna', 'Sai Ram', 'Narayana', 'Om Namah Shivaya'].forEach(n => {
   const b = document.createElement('button');
   b.textContent = n;
   b.onclick = () => { naam = n; $('custom').value = ''; mark(); };
@@ -20,20 +20,73 @@ mark();
 $('custom').oninput = e => { naam = e.target.value; mark(); };
 
 let W, H, ac, analyser, buf, over;
-const friends = [['🐤', 0], ['🦜', 108], ['🦚', 324], ['🐘', 1008]];
-let hero = '🐤', hearts, safe, things, spawn, scroll = 0, total = +store.get('nj-total') || 0;
+const friends = [['Eagle', 0, '#7a4a24', '#fff'], ['Parrot', 108, '#2faa4a', '#e53935'], ['Peacock', 324, '#1767b0', '#19b394'], ['Golden Garuda', 1008, '#e8a317', '#fff2c2']];
+let hero, speed, dist, cars, readyT, hearts, safe, things, spawn, scroll = 0, total = +store.get('nj-total') || 0;
 function showFriend() {
-  hero = friends.filter(f => total >= f[1]).pop()[0];
+  hero = friends.filter(f => total >= f[1]).pop();
   const next = friends.find(f => total < f[1]);
-  $('friend').textContent = next ? `${hero}  ${next[1] - total} japs to unlock ${next[0]}` : `${hero}  All friends unlocked!`;
+  $('friend').textContent = `Your bird: ${hero[0]}. ` + (next ? `${next[1] - total} japs to unlock ${next[0]}.` : 'All birds unlocked!');
 }
 showFriend();
-let mode = params.get('mode') === 'slash' ? 'slash' : 'fly', balls = [], cleared, slash = null;
+let mode = ['slash', 'race'].includes(params.get('mode')) ? params.get('mode') : 'fly', balls = [], cleared, slash = null;
 const bad = ['Anger', 'Fear', 'Worry', 'Jealousy', 'Laziness', 'Greed'];
-const bestKey = () => (mode === 'slash' ? 'nj-slash-' : 'nj-best-') + naam.toLowerCase();
-function pickMode(m) { mode = m; for (const id of ['fly', 'slash']) $(id).classList.toggle('on', id === m); }
-$('fly').onclick = () => pickMode('fly'); $('slash').onclick = () => pickMode('slash');
+const bestKey = () => ({ fly: 'nj-best-', slash: 'nj-slash-', race: 'nj-race-' })[mode] + naam.toLowerCase();
+const rules = {
+  fly: 'Chant to fly up, pause to glide down. Catch flowers, dodge clouds and do not touch the ground. You have 3 hearts.',
+  slash: 'A dark volcano throws up bad thoughts. Each chant cuts one. If one falls back uncut, you lose a heart. You have 3.',
+  race: 'Your lane is always clear. Each chant boosts your car. The road never ends, so tap Finish when you are done.'
+};
+function pickMode(m) {
+  mode = m;
+  for (const id in rules) $(id).classList.toggle('on', id === m);
+  $('rules').textContent = rules[m];
+}
+for (const id in rules) $(id).onclick = () => pickMode(id);
 pickMode(mode);
+
+function race(dt) {
+  if (seg) speed += 60 * dt;
+  speed = Math.max(60, Math.min(600, speed - (speed - 60) * 0.35 * dt));
+  dist += speed * dt / 10; spawn -= speed * dt;
+  if (spawn < 0) {
+    spawn = 170;
+    cars.push({ lane: Math.random() < 0.5 ? -1 : 1, y: -80, c: ['#e53935', '#8e44ad', '#2e9e5b', '#f4f4f4'][Math.floor(Math.random() * 4)] });
+  }
+  for (const c of cars) c.y += (speed - 30) * dt;
+  cars = cars.filter(c => c.y < H + 90);
+}
+
+function car(x, cy, color) {
+  g.fillStyle = '#111';
+  for (const dx of [-27, 19]) for (const dy of [-30, 14]) g.fillRect(x + dx, cy + dy, 8, 20);
+  g.fillStyle = color; g.beginPath(); g.roundRect(x - 22, cy - 40, 44, 80, 14); g.fill();
+  g.fillStyle = '#bfe6ff'; g.fillRect(x - 15, cy - 20, 30, 16); g.fillRect(x - 15, cy + 16, 30, 10);
+}
+const carY = () => H - 130 - (speed - 60) / 540 * H * 0.25;
+
+function drawRace() {
+  const lane = Math.min(100, W / 3.4), mid = W / 2;
+  g.fillStyle = '#3f8f46'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#454555'; g.fillRect(mid - lane * 1.5, 0, lane * 3, H);
+  g.fillStyle = '#fff';
+  for (let ly = (dist * 10) % 80 - 80; ly < H; ly += 80) for (const k of [-0.5, 0.5]) g.fillRect(mid + k * lane - 3, ly, 6, 40);
+  for (const c of cars) car(mid + c.lane * lane, c.y, c.c);
+  if (speed > 110) { const f = Math.min(70, speed / 6); circle(mid, carY() + 45 + f / 3, f / 4, '#ff7a1a'); circle(mid, carY() + 45, f / 6, '#ffe066'); }
+  car(mid, carY(), '#ffb300');
+  if (state === 'play') text(`${Math.round(dist)} m at ${Math.round(speed / 3)} km/h`, mid, 126, 18);
+}
+
+function bird(x, cy) {
+  const [, , body, head] = hero, flap = Math.sin(performance.now() / (seg ? 70 : 180)) * 22;
+  const poly = (color, ...p) => { g.fillStyle = color; g.beginPath(); p.forEach(([a, b]) => g.lineTo(x + a, cy + b)); g.fill(); };
+  poly(body, [-4, -4], [-30, -16 - flap], [-12, 6]); // far wing
+  poly(body, [-16, 0], [-44, -8], [-42, 12]); // tail
+  g.fillStyle = body; g.beginPath(); g.ellipse(x, cy, 24, 13, 0, 0, 7); g.fill();
+  circle(x + 22, cy - 8, 11, head);
+  poly('#ffb300', [30, -12], [45, -5], [31, -2]);
+  circle(x + 25, cy - 11, 2.5, '#111');
+  poly(body, [10, 0], [-14, -30 - flap], [-6, -12 - flap / 2], [-18, -10 - flap / 2], [-12, 2]);
+}
 
 function cut() { // chop the most urgent fireball: falling first, then the oldest
   const b = balls.find(o => o.vy > 0) || balls[0];
@@ -108,7 +161,7 @@ async function start() {
   $('menu').hidden = $('over').hidden = true;
   document.activeElement.blur();
   state = 'quiet'; listenT = 0; floor = 0; samples = []; seg = quiet = 0;
-  y = H * 0.45; vy = 0; score = points = combo = voiced = counted = sinceCount = 0; words = []; balls = []; cleared = 0; slash = null; things = []; hearts = 3; safe = 0; spawn = 1;
+  y = H * 0.45; vy = 0; score = points = combo = voiced = counted = sinceCount = 0; words = []; balls = []; cleared = 0; slash = null; speed = 60; dist = 0; cars = []; things = []; hearts = 3; safe = 0; spawn = 1;
   best = +store.get(bestKey()) || 0;
 }
 
@@ -130,7 +183,8 @@ function count() {
   points += 1 + Math.floor(combo / 11);
   vy = -140;
   if (mode === 'slash') cut();
-  words.push({ x: W * 0.28 + Math.random() * 60, y: mode === 'slash' ? H - 170 : y - 40, a: 1 });
+  if (mode === 'race') speed = Math.min(600, speed + 90);
+  words.push({ x: W * 0.28 + Math.random() * 60, y: mode === 'slash' ? H - 170 : mode === 'race' ? carY() - 50 : y - 40, a: 1 });
   if (score % 108 === 0) say('Mala complete!');
   else if ([11, 27, 54].includes(score)) say(score + ' japs. Keep going!');
   else if (best && score === best + 1) say('New best!');
@@ -148,13 +202,17 @@ function update(dt) {
   if (loud) { seg += quiet + dt; quiet = 0; } else if (seg) quiet += dt;
   const ended = seg && quiet > 0.18;
 
+  if (state === 'ready') {
+    if ((readyT -= dt) <= 0) { state = 'play'; seg = quiet = 0; say('Go! Keep chanting!'); $('finish').hidden = mode !== 'race'; }
+    return;
+  }
   if (state === 'learn') {
     if (ended) {
       if (seg - quiet > 0 && seg > 0.15) samples.push(seg);
       seg = quiet = 0;
       if (samples.length === 3) {
         unit = Math.max(0.22, samples.sort((a, b) => a - b)[1]);
-        state = 'play'; say('Now keep chanting!');
+        state = 'ready'; readyT = 1.8;
       }
     }
     return;
@@ -169,6 +227,7 @@ function update(dt) {
   }
   if (ended) seg = quiet = voiced = counted = 0;
   if (mode === 'slash') return volcano(dt);
+  if (mode === 'race') return race(dt);
   if (!score) return; // no falling before the first jap
 
   vy += (100 + Math.min(score, 108) / 2) * dt;
@@ -197,7 +256,8 @@ function hurt() { hearts--; safe = 1.5; say(hearts ? 'Oops! Keep chanting!' : ''
 
 function end() {
   state = 'over';
-  over.currentTime = 0; over.play().catch(() => {});
+  if (mode !== 'race') { over.currentTime = 0; over.play().catch(() => {}); }
+  $('finish').hidden = true;
   if (score > best) store.set(bestKey(), score);
   const today = new Date().toDateString(), last = store.get('nj-day');
   let streak = +store.get('nj-streak') || 0;
@@ -207,7 +267,7 @@ function end() {
     store.set('nj-day', today); store.set('nj-streak', streak);
   }
   $('final').textContent = `${score} × ${naam}`;
-  $('stats').textContent = `Points ${points}. Best ${Math.max(best, score)} japs. ${streak}-day streak.` + (mode === 'slash' ? ` ${cleared} dark thoughts cleared.` : '');
+  $('stats').textContent = `Points ${points}. Best ${Math.max(best, score)} japs. ${streak}-day streak.` + (mode === 'slash' ? ` ${cleared} dark thoughts cleared.` : '') + (mode === 'race' ? ` You drove ${Math.round(dist)} m.` : '');
   showFriend();
   $('over').hidden = false;
 }
@@ -232,19 +292,22 @@ function draw(dt) {
     const light = 14 + Math.min(cleared || 0, 50);
     g.fillStyle = `hsl(${250 - light * 4},60%,${light}%)`; g.fillRect(0, 0, W, H - 56);
   }
+  if (mode === 'race' && state !== 'menu') drawRace();
   if (state === 'menu') return;
 
   if (state === 'quiet') text('Stay quiet for a moment…', W / 2, H / 3, 22);
   if (state === 'learn') {
-    text(`Say “${naam}” once, then pause`, W / 2, H / 3, 22);
-    text(`${samples.length} of 3`, W / 2, H / 3 + 36, 20, '#ffc857');
+    text(`Voice test ${samples.length + 1} of 3`, W / 2, H / 3, 26, '#ffc857');
+    text(`Say “${naam}” once, then pause`, W / 2, H / 3 + 36, 20);
+    text([0, 1, 2].map(i => i < samples.length ? '✅' : '⚪').join('  '), W / 2, H / 3 + 76, 24);
   }
+  if (state === 'ready') text('You’re all set!', W / 2, H / 3, 32, '#ffc857');
   if (state === 'play') {
     text(`${score} japs`, W / 2, 50, 34);
     text(`${points} points${combo >= 11 ? `, bonus ×${1 + Math.floor(combo / 11)}` : ''}`, W / 2, 76, 15);
     for (let i = 0; i < 27; i++) // each bead is 4 japs: 108 fills the mala
       circle(W / 2 - 130 + i * 10, 100, 4, i < Math.floor((score % 108) / 4) ? '#ffc857' : '#ffffff44');
-    if (!score && mode === 'fly') text(`Chant “${naam}” to rise`, W / 2, H * 0.3, 20);
+    if (!score && mode === 'fly') text(`Chant “${naam}” to fly`, W / 2, H * 0.3, 20);
   }
   words = words.filter(w => w.a > 0);
   for (const w of words) {
@@ -252,7 +315,7 @@ function draw(dt) {
     g.globalAlpha = Math.max(0, w.a); text(naam, w.x, w.y, 20, '#ffe3a3'); g.globalAlpha = 1;
   }
   if (mode === 'slash') drawVolcano(dt);
-  else {
+  else if (mode === 'fly') {
   for (const o of things) {
     if (o.cloud) for (const [dx, dy, r] of [[-18, 4, 16], [0, -6, 22], [20, 4, 16]]) circle(o.x + dx, o.y + dy, r, '#66708f');
     else text('🌸', o.x, o.y + 10, 30);
@@ -261,8 +324,7 @@ function draw(dt) {
   if (state === 'play') text('❤️'.repeat(Math.max(0, hearts)), W / 2, 126, 18);
   if (seg) circle(x, y, 38, '#ffffff99'); // glow while the voice is heard
   if (safe <= 0 || Math.floor(safe * 10) % 2) {
-    text('🎈', x, y - 24 + Math.sin(performance.now() / 250) * 3, 34);
-    text(hero, x, y + 16, 46);
+    bird(x, y);
   }
   }
   if (flashT > 0) { flashT -= dt; text(flash, W / 2, H * 0.22, 26, '#ffc857'); }
@@ -277,6 +339,7 @@ requestAnimationFrame(function loop(t) {
 });
 
 $('start').onclick = $('again').onclick = start;
+$('finish').onclick = end;
 $('change').onclick = () => { $('over').hidden = true; $('menu').hidden = false; state = 'menu'; score = 0; };
 $('share').onclick = async () => {
   const url = `${location.origin}${location.pathname}?naam=${encodeURIComponent(naam)}&beat=${score}&mode=${mode}`;
