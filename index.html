@@ -15,19 +15,28 @@ input{width:80%;text-align:center}
 input{border:2px solid #ffc857}
 button{background:#e5f4ff;color:#3b2a6b;box-shadow:0 4px 0 #3b2a6b33}
 button.on,button.main{background:#ffc857;font-weight:700}
+h2{font-size:1rem;margin:12px 0 4px}
+.modes{display:flex}.modes button{flex:1;border-radius:16px;padding:8px 2px}
+#rules{background:#fff0c9;border-radius:12px;padding:8px;font-size:.9rem;margin:6px 0}
+#friend{font-size:.8rem}
+#finish{position:fixed;right:10px;bottom:10px}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="panel" id="menu">
   <h1>Naam Jump</h1>
-  <p id="friend"></p>
-  <p id="challenge">Which naam will you chant today?</p>
-  <div><button id="fly">🎈 Fly</button><button id="slash">🌋 Clear the darkness</button></div>
+  <h2>1. Choose your game</h2>
+  <div class="modes"><button id="fly">🦅<br>Fly</button><button id="slash">🌋<br>Darkness</button><button id="race">🏎️<br>Race</button></div>
+  <p id="rules"></p>
+  <h2>2. Choose your naam</h2>
   <div id="names"></div>
   <input id="custom" maxlength="30" placeholder="Or type your own naam">
-  <button class="main" id="start">Start chanting</button>
+  <p id="challenge"></p>
+  <button class="main" id="start">Start voice test</button>
+  <p id="friend"></p>
 </div>
+<button class="main" id="finish" hidden>Finish</button>
 <div class="panel" id="over" hidden>
   <h1 id="final"></h1>
   <p id="stats"></p>
