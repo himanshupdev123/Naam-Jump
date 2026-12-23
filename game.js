@@ -28,10 +28,11 @@ function showFriend() {
   $('friend').textContent = `Your bird: ${hero[0]}. ` + (next ? `${next[1] - total} japs to unlock ${next[0]}.` : 'All birds unlocked!');
 }
 showFriend();
-let mode = ['slash', 'race'].includes(params.get('mode')) ? params.get('mode') : 'fly', balls = [], cleared, slash = null;
+let mode = ['slash', 'race', 'wall'].includes(params.get('mode')) ? params.get('mode') : 'fly', balls = [], cleared, slash = null;
 const bad = ['Anger', 'Fear', 'Worry', 'Jealousy', 'Laziness', 'Greed'];
-const bestKey = () => ({ fly: 'nj-best-', slash: 'nj-slash-', race: 'nj-race-' })[mode] + naam.toLowerCase();
+const bestKey = () => ({ fly: 'nj-best-', slash: 'nj-slash-', race: 'nj-race-', wall: 'nj-wall-' })[mode] + naam.toLowerCase();
 const rules = {
+  wall: 'Your ninja runs up the wall. When spikes come near, chant once to leap to the other wall. You have 3 hearts.',
   fly: 'Chant to fly up, pause to glide down. Catch flowers, dodge clouds and do not touch the ground. You have 3 hearts.',
   slash: 'A dark volcano throws up bad thoughts. Each chant cuts one. If one falls back uncut, you lose a heart. You have 3.',
   race: 'Your lane is always clear. Each chant boosts your car. The road never ends, so tap Finish when you are done.'
@@ -54,6 +55,55 @@ function race(dt) {
   }
   for (const c of cars) c.y += (speed - 30) * dt;
   cars = cars.filter(c => c.y < H + 90);
+}
+
+let side = -1, ninjaX = -1, spikes = [], lastSpike = 1, climb = 0;
+const gap = () => Math.min(130, W * 0.32); // half the distance between the walls
+const ninjaY = () => H - 160;
+
+function wall(dt) {
+  safe -= dt; spawn -= dt;
+  const v = 100 + Math.min(score, 80);
+  climb += v * dt;
+  ninjaX += Math.max(-dt * 9, Math.min(dt * 9, side - ninjaX));
+  if (spawn < 0) {
+    spawn = Math.max(unit * 1.5 + 1.2, 3 - score * 0.02); // long names get more time
+    lastSpike = -lastSpike; // alternate walls, starting on the ninja's side
+    spikes.push({ side: lastSpike, y: 150 });
+  }
+  for (const k of spikes) {
+    k.y += v * dt;
+    if (!k.done && Math.abs(k.y - ninjaY()) < 28 && Math.abs(ninjaX - k.side) < 0.5) {
+      k.done = true;
+      if (safe <= 0) hurt();
+    } else if (!k.done && k.y > ninjaY() + 28) { k.done = true; points += 5; }
+  }
+  spikes = spikes.filter(k => k.y < H);
+  if (hearts <= 0) end();
+}
+
+function drawWall() {
+  const mid = W / 2, d = gap();
+  g.fillStyle = '#1d1840'; g.fillRect(0, 0, W, H);
+  for (const k of [-1, 1]) {
+    g.fillStyle = '#8a5a44'; g.fillRect(k < 0 ? 0 : mid + d, 0, mid - d, H);
+    g.fillStyle = '#6b4232';
+    for (let ly = climb % 40 - 40; ly < H; ly += 40) g.fillRect(k < 0 ? 0 : mid + d, ly, mid - d, 4);
+  }
+  for (const k of spikes) {
+    g.fillStyle = '#ff5252'; g.beginPath();
+    g.moveTo(mid + k.side * d, k.y - 24); g.lineTo(mid + k.side * (d - 42), k.y); g.lineTo(mid + k.side * d, k.y + 24); g.fill();
+  }
+  if (safe <= 0 || Math.floor(safe * 10) % 2) {
+    const x = mid + ninjaX * (d - 18), y0 = ninjaY(), step = Math.sin(climb / 12) * 10;
+    g.strokeStyle = '#111'; g.lineWidth = 8; g.beginPath();
+    g.moveTo(x, y0 + 8); g.lineTo(x - 10, y0 + 28 + step); g.moveTo(x, y0 + 8); g.lineTo(x + 10, y0 + 28 - step); g.stroke();
+    g.fillStyle = '#111'; g.fillRect(x - 10, y0 - 12, 20, 24);
+    circle(x, y0 - 22, 14, '#111');
+    g.fillStyle = '#ffd9b0'; g.fillRect(x - 10, y0 - 27, 20, 7);
+    g.fillStyle = '#e53935'; g.fillRect(x - 14, y0 - 36, 28, 6); g.fillRect(x - side * 24, y0 - 34, 14, 4);
+  }
+  if (state === 'play') text('❤️'.repeat(Math.max(0, hearts)), mid, 126, 18);
 }
 
 function car(x, cy, color) {
@@ -155,13 +205,14 @@ async function start() {
     await ac.resume();
   } catch (e) {
     ac = null;
-    $('challenge').textContent = 'Please allow the microphone, then tap Start again.';
+    $('micmsg').textContent = 'Please allow the microphone, then tap the button again.';
     return;
   }
+  $('micmsg').textContent = '';
   $('menu').hidden = $('over').hidden = true;
   document.activeElement.blur();
   state = 'quiet'; listenT = 0; floor = 0; samples = []; seg = quiet = 0;
-  y = H * 0.45; vy = 0; score = points = combo = voiced = counted = sinceCount = 0; words = []; balls = []; cleared = 0; slash = null; speed = 60; dist = 0; cars = []; things = []; hearts = 3; safe = 0; spawn = 1;
+  y = H * 0.45; vy = 0; score = points = combo = voiced = counted = sinceCount = 0; words = []; balls = []; cleared = 0; slash = null; speed = 60; dist = 0; cars = []; side = ninjaX = -1; spikes = []; lastSpike = 1; climb = 0; things = []; hearts = 3; safe = 0; spawn = 1;
   best = +store.get(bestKey()) || 0;
 }
 
@@ -183,8 +234,9 @@ function count() {
   points += 1 + Math.floor(combo / 11);
   vy = -140;
   if (mode === 'slash') cut();
+  if (mode === 'wall') side = -side;
   if (mode === 'race') speed = Math.min(600, speed + 90);
-  words.push({ x: W * 0.28 + Math.random() * 60, y: mode === 'slash' ? H - 170 : mode === 'race' ? carY() - 50 : y - 40, a: 1 });
+  words.push({ x: W * 0.28 + Math.random() * 60, y: mode === 'slash' ? H - 170 : mode === 'race' ? carY() - 50 : mode === 'wall' ? ninjaY() - 60 : y - 40, a: 1 });
   if (score % 108 === 0) say('Mala complete!');
   else if ([11, 27, 54].includes(score)) say(score + ' japs. Keep going!');
   else if (best && score === best + 1) say('New best!');
@@ -228,6 +280,7 @@ function update(dt) {
   if (ended) seg = quiet = voiced = counted = 0;
   if (mode === 'slash') return volcano(dt);
   if (mode === 'race') return race(dt);
+  if (mode === 'wall') return wall(dt);
   if (!score) return; // no falling before the first jap
 
   vy += (100 + Math.min(score, 108) / 2) * dt;
@@ -293,6 +346,7 @@ function draw(dt) {
     g.fillStyle = `hsl(${250 - light * 4},60%,${light}%)`; g.fillRect(0, 0, W, H - 56);
   }
   if (mode === 'race' && state !== 'menu') drawRace();
+  if (mode === 'wall' && state !== 'menu') drawWall();
   if (state === 'menu') return;
 
   if (state === 'quiet') text('Stay quiet for a moment…', W / 2, H / 3, 22);
@@ -340,7 +394,19 @@ requestAnimationFrame(function loop(t) {
 
 $('start').onclick = $('again').onclick = start;
 $('finish').onclick = end;
-$('change').onclick = () => { $('over').hidden = true; $('menu').hidden = false; state = 'menu'; score = 0; };
+function showStep(n) {
+  $('step1').hidden = n !== 1;
+  $('step2').hidden = n !== 2;
+}
+function backToMenu(n) {
+  $('over').hidden = true; $('menu').hidden = false;
+  state = 'menu'; score = 0;
+  showStep(n);
+}
+$('next').onclick = () => showStep(2);
+$('back').onclick = () => showStep(1);
+$('change').onclick = () => backToMenu(2);
+$('games').onclick = () => backToMenu(1);
 $('share').onclick = async () => {
   const url = `${location.origin}${location.pathname}?naam=${encodeURIComponent(naam)}&beat=${score}&mode=${mode}`;
   const msg = `I chanted ${naam} ${score} times on Naam Jump. Can you chant more?`;
