@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Naam Jump</title>
 <meta name="google-site-verification" content="wnuelbQOJRQI-UzE9qqy3wH1bOO5QZRFnTIzzy8fhs0" />
+<meta name="description" content="Naam Jump is a voice chanting game. Chant Ram, Krishna, Vitthal or your own naam to fly, race, jump and clear the darkness.">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#6cc4f5;font-family:ui-rounded,"Comic Sans MS",system-ui,sans-serif;color:#fff}
 canvas{position:fixed;inset:0;width:100%;height:100%}
@@ -17,7 +18,7 @@ input{border:2px solid #ffc857}
 button{background:#e5f4ff;color:#3b2a6b;box-shadow:0 4px 0 #3b2a6b33}
 button.on,button.main{background:#ffc857;font-weight:700}
 h2{font-size:1rem;margin:12px 0 4px}
-.modes{display:flex}.modes button{flex:1;border-radius:16px;padding:8px 2px}
+.modes{display:grid;grid-template-columns:1fr 1fr}.modes button{border-radius:16px;padding:8px 2px}
 #rules{background:#fff0c9;border-radius:12px;padding:8px;font-size:.9rem;margin:6px 0}
 #friend{font-size:.8rem}
 #finish{position:fixed;right:10px;bottom:10px}
@@ -27,15 +28,22 @@ h2{font-size:1rem;margin:12px 0 4px}
 <canvas id="c"></canvas>
 <div class="panel" id="menu">
   <h1>Naam Jump</h1>
-  <h2>1. Choose your game</h2>
-  <div class="modes"><button id="fly">🦅<br>Fly</button><button id="slash">🌋<br>Darkness</button><button id="race">🏎️<br>Race</button></div>
-  <p id="rules"></p>
-  <h2>2. Choose your naam</h2>
-  <div id="names"></div>
-  <input id="custom" maxlength="30" placeholder="Or type your own naam">
-  <p id="challenge"></p>
-  <button class="main" id="start">Start voice test</button>
-  <p id="friend"></p>
+  <div id="step1">
+    <p id="challenge"></p>
+    <h2>Select your game</h2>
+    <div class="modes"><button id="fly">🦅<br>Fly</button><button id="slash">🌋<br>Darkness</button><button id="race">🏎️<br>Race</button><button id="wall">🥷<br>Ninja</button></div>
+    <p id="rules"></p>
+    <button class="main" id="next">Next</button>
+    <p id="friend"></p>
+  </div>
+  <div id="step2" hidden>
+    <h2>Choose your naam</h2>
+    <div id="names"></div>
+    <input id="custom" maxlength="30" placeholder="Or type your own naam">
+    <button id="back">Back</button>
+    <button class="main" id="start">Next: voice test</button>
+    <p id="micmsg"></p>
+  </div>
 </div>
 <button class="main" id="finish" hidden>Finish</button>
 <div class="panel" id="over" hidden>
@@ -44,7 +52,8 @@ h2{font-size:1rem;margin:12px 0 4px}
   <button class="main" id="again">Chant again</button>
   <button id="share">Share with friends</button>
   <button id="change">Change naam</button>
+  <button id="games">Change game</button>
 </div>
-<script src="game.js"></script>
+<script src="game.js?v=5"></script>
 </body>
 </html>
